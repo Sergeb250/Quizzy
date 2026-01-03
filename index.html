@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CCNA Practice Quiz by Serge Benit</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+            user-select: none;
+        }
+        #start-screen {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        #quiz, #results {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+        }
+        #progress, #timer {
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+        #question p {
+            font-size: 18px;
+            margin-bottom: 15px;
+        }
+        #options label {
+            display: block;
+            margin-bottom: 10px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        #options input[type="radio"] {
+            margin-right: 10px;
+        }
+        #options input[type="radio"]:checked + span {
+            font-weight: bold;
+        }
+        #options label:hover {
+            background: #f0f0f0;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 10px 5px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        #results #score {
+            text-align: center;
+            font-size: 20px;
+            margin-bottom: 20px;
+        }
+        #results #marking .question-review {
+            margin-bottom: 20px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        #results #marking .correct {
+            color: green;
+            font-weight: bold;
+        }
+        #results #marking .incorrect {
+            color: red;
+            font-weight: bold;
+        }
+        .pass {
+            color: green;
+        }
+        .fail {
+            color: red;
+        }
+        #start-btn {
+            font-size: 24px;
+            padding: 15px 30px;
+        }
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+            }
+            #quiz, #results, #start-screen {
+                padding: 15px;
+            }
+            button {
+                width: 100%;
+                margin: 10px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="start-screen">
+        <h1>CCNA Practice Quiz by Serge Benit</h1>
+        <p>This quiz contains 100 multiple-choice questions on CCNA topics. You have 1 hour and 30 minutes to complete it. Answer all questions before submitting.</p>
+        <button id="start-btn">Start Test</button>
+    </div>
+    <div id="quiz" style="display: none;">
+        <h1>CCNA Practice Quiz</h1>
+        <div id="progress"></div>
+        <div id="timer"></div>
+        <div id="question"></div>
+        <div id="options"></div>
+        <button id="prev">Previous</button>
+        <button id="next">Next</button>
+    </div>
+    <div id="results" style="display: none;">
+        <h1>Quiz Results</h1>
+        <div id="score"></div>
+        <div id="marking"></div>
+        <button id="retry">Retry Quiz</button>
+    </div>
+
+    <script>
+        // Disable right-click
+        document.addEventListener('contextmenu', event => event.preventDefault());
+
+        const originalQuestions = [
+            { question: "A network administrator needs to connect multiple devices in a LAN environment. Which network device operates at Layer 2 of the OSI model and makes forwarding decisions based on MAC addresses?", options: ["Router", "Hub", "Switch", "Modem"], correct: "Switch" },
+            { question: "In a corporate network, traffic between VLANs needs to be routed. Which device is specifically designed to route packets between different networks based on Layer 3 addressing?", options: ["Unmanaged switch", "Router", "Bridge", "Access point"], correct: "Router" },
+            { question: "A small office has 5 computers that need basic connectivity without any intelligent traffic management. Which legacy device would provide the simplest (though least efficient) connectivity?", options: ["Managed switch", "Router", "Hub", "Layer 3 switch"], correct: "Hub" },
+            { question: "What is the primary function of a firewall in a network infrastructure?", options: ["Amplify wireless signals", "Filter traffic based on security rules", "Assign IP addresses dynamically", "Convert digital signals to analog"], correct: "Filter traffic based on security rules" },
+            { question: "A technician is installing a connection between two switches located 250 meters apart. Which cable type should be used for this installation?", options: ["Cat5e UTP cable", "Cat6 UTP cable", "Fiber optic cable", "Coaxial cable"], correct: "Fiber optic cable" },
+            { question: "Which Ethernet standard supports speeds up to 1 Gbps over copper cabling with a maximum distance of 100 meters?", options: ["10BASE-T", "100BASE-TX", "1000BASE-T", "10GBASE-T"], correct: "1000BASE-T" },
+            { question: "When connecting a PC directly to another PC without a switch, which cable type is traditionally required?", options: ["Straight-through cable", "Crossover cable", "Rollover cable", "Fiber patch cable"], correct: "Crossover cable" },
+            { question: "A network engineer needs to connect to the console port of a Cisco router for initial configuration. Which cable type is appropriate?", options: ["Straight-through Ethernet cable", "Crossover cable", "Rollover (console) cable", "Fiber optic cable"], correct: "Rollover (console) cable" },
+            { question: "What is the maximum cable length for 1000BASE-T Ethernet over UTP cabling?", options: ["10 meters", "50 meters", "100 meters", "185 meters"], correct: "100 meters" },
+            { question: "Which connector type is commonly used with fiber optic cables in enterprise networks?", options: ["RJ-45", "BNC", "LC or SC", "DB-9"], correct: "LC or SC" },
+            { question: "At which layer of the OSI model does a router primarily operate when making forwarding decisions?", options: ["Layer 1 - Physical", "Layer 2 - Data Link", "Layer 3 - Network", "Layer 4 - Transport"], correct: "Layer 3 - Network" },
+            { question: "Which TCP/IP model layer corresponds to both the Session, Presentation, and Application layers of the OSI model?", options: ["Network Access", "Internet", "Transport", "Application"], correct: "Application" },
+            { question: "A packet is being encapsulated as it travels down the OSI model layers. What is the PDU (Protocol Data Unit) called at Layer 2?", options: ["Bit", "Frame", "Packet", "Segment"], correct: "Frame" },
+            { question: "Which layer of the OSI model is responsible for end-to-end communication and provides services like segmentation and flow control?", options: ["Network Layer", "Transport Layer", "Session Layer", "Data Link Layer"], correct: "Transport Layer" },
+            { question: "HTTP, FTP, and SMTP operate at which layer of the OSI model?", options: ["Layer 5", "Layer 6", "Layer 7", "Layer 4"], correct: "Layer 7" },
+            { question: "Scenario: A network administrator is troubleshooting connectivity issues. The physical cabling is verified as functional, but devices cannot communicate. At which OSI layer should the administrator focus their troubleshooting efforts next?", options: ["Physical Layer", "Data Link Layer", "Network Layer", "Application Layer"], correct: "Data Link Layer" },
+            { question: "What is the PDU at Layer 3 of the OSI model?", options: ["Frame", "Segment", "Packet", "Data"], correct: "Packet" },
+            { question: "Which protocol operates at the Internet layer of the TCP/IP model?", options: ["TCP", "HTTP", "IP", "Ethernet"], correct: "IP" },
+            { question: "A network engineer accesses a Cisco switch for the first time. Which command mode are they initially placed into?", options: ["User EXEC mode", "Privileged EXEC mode", "Global configuration mode", "Interface configuration mode"], correct: "User EXEC mode" },
+            { question: "What command is used to enter privileged EXEC mode from user EXEC mode?", options: ["configure terminal", "enable", "exit", "login"], correct: "enable" },
+            { question: "Which command allows you to enter global configuration mode from privileged EXEC mode?", options: ["config t", "configure terminal", "conf t", "All of the above"], correct: "All of the above" },
+            { question: "What symbol indicates that you are in privileged EXEC mode on a Cisco device?", options: [">", "#", "$", "%"], correct: "#" },
+            { question: "Scenario: An administrator wants to configure a hostname on a router. After entering privileged EXEC mode, which sequence of commands should be used?", options: ["hostname ROUTER1", "configure terminal, then hostname ROUTER1", "set hostname ROUTER1", "enable, then hostname ROUTER1"], correct: "configure terminal, then hostname ROUTER1" },
+            { question: "Which command saves the running configuration to NVRAM?", options: ["save config", "write memory", "copy running-config startup-config", "Both B and C"], correct: "Both B and C" },
+            { question: "What is the purpose of the \"do\" keyword when used before a command in configuration mode?", options: ["Execute a privileged EXEC command without exiting configuration mode", "Repeat the last command", "Undo the previous configuration", "Enable debugging"], correct: "Execute a privileged EXEC command without exiting configuration mode" },
+            { question: "Which command is used to configure a password for privileged EXEC mode?", options: ["password", "enable password", "enable secret", "Both B and C"], correct: "Both B and C" },
+            { question: "What is the primary advantage of using \"enable secret\" over \"enable password\"?", options: ["It's easier to remember", "It uses encryption (MD5 hashing)", "It allows longer passwords", "It never expires"], correct: "It uses encryption (MD5 hashing)" },
+            { question: "Which command encrypts all plain-text passwords in the configuration file?", options: ["encrypt passwords", "password encryption", "service password-encryption", "enable password-encryption"], correct: "service password-encryption" },
+            { question: "Scenario: A network administrator wants to secure console access to a switch. Which configuration mode must be entered to set a console password?", options: ["Global configuration mode", "Interface configuration mode", "Line configuration mode", "VLAN configuration mode"], correct: "Line configuration mode" },
+            { question: "What command sequence properly configures a password on the console line?", options: ["line console 0, password cisco, login", "console 0, set password cisco", "line con 0, enable password cisco", "interface console 0, password cisco"], correct: "line console 0, password cisco, login" },
+            { question: "Which line is used to configure Telnet access on a Cisco device?", options: ["line console 0", "line aux 0", "line vty 0 4", "line tty 0"], correct: "line vty 0 4" },
+            { question: "What does the \"login\" command do when configured under a line?", options: ["Requires a username and password", "Requires the password configured with the \"password\" command", "Enables automatic login", "Disables login requirements"], correct: "Requires the password configured with the \"password\" command" },
+            { question: "How does a switch learn MAC addresses?", options: ["Through manual configuration", "By examining the source MAC address of incoming frames", "By examining the destination MAC address of incoming frames", "Through DHCP"], correct: "By examining the source MAC address of incoming frames" },
+            { question: "What does a switch do when it receives a frame destined for an unknown MAC address?", options: ["Drops the frame", "Floods the frame out all ports except the incoming port", "Sends it to the default gateway", "Stores it in a buffer"], correct: "Floods the frame out all ports except the incoming port" },
+            { question: "How long does a MAC address typically remain in a switch's MAC address table before aging out?", options: ["30 seconds", "1 minute", "5 minutes", "10 minutes"], correct: "5 minutes" },
+            { question: "Scenario: A switch receives a frame on port Fa0/1 with source MAC aaaa.aaaa.aaaa and destination MAC bbbb.bbbb.bbbb. The MAC address table has no entry for either address. What will the switch do?", options: ["Drop the frame", "Add aaaa.aaaa.aaaa to the table associated with Fa0/1 and flood the frame", "Send an ARP request", "Forward only to the default gateway"], correct: "Add aaaa.aaaa.aaaa to the table associated with Fa0/1 and flood the frame" },
+            { question: "What information does a switch store in its MAC address table?", options: ["MAC address and VLAN ID", "MAC address and associated port", "MAC address, port, and timestamp", "MAC address, port, VLAN, and age"], correct: "MAC address and associated port" },
+            { question: "What is the term for the process of a switch forwarding a frame out all ports except the incoming port?", options: ["Broadcasting", "Flooding", "Multicasting", "Propagating"], correct: "Flooding" },
+            { question: "Which command displays the MAC address table on a Cisco switch?", options: ["show mac-address", "show mac table", "show mac address-table", "display mac-table"], correct: "show mac address-table" },
+            { question: "What happens when a switch receives a frame with a destination MAC address that matches an entry in its MAC address table?", options: ["It floods the frame", "It forwards the frame out the specific port associated with that MAC", "It drops the frame", "It broadcasts the frame"], correct: "It forwards the frame out the specific port associated with that MAC" },
+            { question: "In half-duplex communication, what mechanism prevents collisions?", options: ["Token passing", "CSMA/CD", "Flow control", "Buffering"], correct: "CSMA/CD" },
+            { question: "What is the primary advantage of full-duplex communication over half-duplex?", options: ["Longer cable distances", "Simultaneous sending and receiving without collisions", "Lower cost", "Better security"], correct: "Simultaneous sending and receiving without collisions" },
+            { question: "What is the default subnet mask for a Class C network?", options: ["255.0.0.0", "255.255.0.0", "255.255.255.0", "255.255.255.255"], correct: "255.255.255.0" },
+            { question: "Which of the following is a private IPv4 address range?", options: ["192.168.0.0 to 192.168.255.255", "172.32.0.0 to 172.32.255.255", "10.0.0.0 to 10.255.0.0", "169.254.0.0 to 169.254.255.255"], correct: "192.168.0.0 to 192.168.255.255" },
+            { question: "What is the purpose of a subnet mask?", options: ["Identify the network and host portions of an IP address", "Encrypt IP addresses", "Assign IP addresses dynamically", "Route packets between networks"], correct: "Identify the network and host portions of an IP address" },
+            { question: "Scenario: A host has the IP address 192.168.10.50/24. What is the network address?", options: ["192.168.10.0", "192.168.10.1", "192.168.10.255", "192.168.0.0"], correct: "192.168.10.0" },
+            { question: "Given the IP address 172.16.45.200/20, what is the broadcast address?", options: ["172.16.45.255", "172.16.47.255", "172.16.63.255", "172.16.255.255"], correct: "172.16.47.255" },
+            { question: "How many usable host addresses are available in a /26 network?", options: ["30", "62", "64", "126"], correct: "62" },
+            { question: "What class does the IP address 145.200.50.100 belong to?", options: ["Class A", "Class B", "Class C", "Class D"], correct: "Class B" },
+            { question: "Which command is used to configure an IP address on a Cisco router interface?", options: ["set ip address 192.168.1.1 255.255.255.0", "ip address 192.168.1.1 255.255.255.0", "interface ip 192.168.1.1 255.255.255.0", "assign ip 192.168.1.1/24"], correct: "ip address 192.168.1.1 255.255.255.0" },
+            { question: "Scenario: A network administrator needs to divide the 192.168.1.0/24 network into 4 equal subnets. What subnet mask should be used?", options: ["255.255.255.128", "255.255.255.192", "255.255.255.224", "255.255.255.240"], correct: "255.255.255.192" },
+            { question: "What does CIDR notation /28 represent in terms of subnet mask?", options: ["255.255.255.224", "255.255.255.240", "255.255.255.248", "255.255.255.252"], correct: "255.255.255.240" },
+            { question: "Which address is used for APIPA (Automatic Private IP Addressing)?", options: ["10.0.0.0/8", "127.0.0.0/8", "169.254.0.0/16", "192.168.0.0/16"], correct: "169.254.0.0/16" },
+            { question: "What is the default state of switch interfaces on Cisco switches?", options: ["Administratively down", "Administratively up", "Shutdown", "Disabled"], correct: "Administratively down" },
+            { question: "Which command brings up an interface that has been administratively shutdown?", options: ["enable interface", "no shutdown", "interface up", "activate"], correct: "no shutdown" },
+            { question: "What does the \"duplex auto\" command do on a switch interface?", options: ["Sets the interface to full-duplex", "Sets the interface to half-duplex", "Allows the interface to negotiate duplex settings automatically", "Disables duplex negotiation"], correct: "Allows the interface to negotiate duplex settings automatically" },
+            { question: "Scenario: An administrator notices that a switch port is showing \"down/down\" status. What could be the cause?", options: ["The interface is administratively shutdown", "No cable is connected", "The connected device is powered off", "All of the above"], correct: "All of the above" },
+            { question: "Which command displays the status of all interfaces on a Cisco switch?", options: ["show interfaces", "show ip interface brief", "show interface status", "Both B and C"], correct: "Both B and C" },
+            { question: "What does \"speed auto\" configuration do on a switch interface?", options: ["Maximizes the speed to 1 Gbps", "Allows automatic speed negotiation with the connected device", "Sets a fixed speed of 100 Mbps", "Disables the interface"], correct: "Allows automatic speed negotiation with the connected device" },
+            { question: "What is the default speed and duplex setting on modern Cisco switch ports?", options: ["100 Mbps, half-duplex", "Auto, auto", "1000 Mbps, full-duplex", "10 Mbps, half-duplex"], correct: "Auto, auto" },
+            { question: "What is the size of the IPv4 header without options?", options: ["16 bytes", "20 bytes", "32 bytes", "40 bytes"], correct: "20 bytes" },
+            { question: "Which field in the IPv4 header is used to prevent routing loops?", options: ["Protocol", "TTL (Time To Live)", "Flags", "Header Checksum"], correct: "TTL (Time To Live)" },
+            { question: "What happens to the TTL value as a packet passes through each router?", options: ["It increases by 1", "It decreases by 1", "It remains unchanged", "It doubles"], correct: "It decreases by 1" },
+            { question: "Scenario: A router receives a packet with a TTL value of 1. What will the router do?", options: ["Forward the packet normally", "Drop the packet and send an ICMP Time Exceeded message", "Reset the TTL to its maximum value", "Broadcast the packet"], correct: "Drop the packet and send an ICMP Time Exceeded message" },
+            { question: "Which field in the IPv4 header identifies the upper-layer protocol (TCP, UDP, ICMP)?", options: ["Version", "Protocol", "Type of Service", "Fragment Offset"], correct: "Protocol" },
+            { question: "What is the primary function of a router in a network?", options: ["Connect devices within the same network", "Route packets between different networks", "Amplify signals", "Filter MAC addresses"], correct: "Route packets between different networks" },
+            { question: "How does a router determine the best path to forward a packet?", options: ["By consulting its routing table", "By broadcasting to all connected networks", "By using the destination MAC address", "By the packet's TTL value"], correct: "By consulting its routing table" },
+            { question: "What happens when a router receives a packet destined for a network not in its routing table and has no default route configured?", options: ["The packet is forwarded to all interfaces", "The packet is dropped", "The packet is stored until a route is learned", "The packet is sent back to the source"], correct: "The packet is dropped" },
+            { question: "Which command is used to configure a static route on a Cisco router?", options: ["route add", "ip route", "set route", "static route"], correct: "ip route" },
+            { question: "Scenario: A network has three routers: R1, R2, and R3 connected in series. To allow R1 to reach a network behind R3, what must be configured?", options: ["A static route on R1 only", "Static routes on all three routers", "A default route on R3", "Dynamic routing protocols"], correct: "Static routes on all three routers" },
+            { question: "What is the syntax for configuring a static route to network 10.0.2.0/24 via next-hop 10.0.1.2?", options: ["ip route 10.0.2.0 255.255.255.0 10.0.1.2", "route 10.0.2.0/24 via 10.0.1.2", "static route 10.0.2.0 255.255.255.0 next-hop 10.0.1.2", "add route 10.0.2.0 mask 255.255.255.0 gateway 10.0.1.2"], correct: "ip route 10.0.2.0 255.255.255.0 10.0.1.2" },
+            { question: "What is a default route?", options: ["A route automatically learned by the router", "A route to all networks not explicitly defined in the routing table", "The first route in the routing table", "A route with the lowest metric"], correct: "A route to all networks not explicitly defined in the routing table" },
+            { question: "What is the destination network and mask for a default static route?", options: ["0.0.0.0 0.0.0.0", "255.255.255.255 0.0.0.0", "0.0.0.0 255.255.255.255", "Any network"], correct: "0.0.0.0 0.0.0.0" },
+            { question: "Scenario: A router needs to forward all unknown traffic to ISP gateway 203.0.113.1. Which command accomplishes this?", options: ["ip route 0.0.0.0 0.0.0.0 203.0.113.1", "ip default-gateway 203.0.113.1", "ip route any 203.0.113.1", "default-route 203.0.113.1"], correct: "ip route 0.0.0.0 0.0.0.0 203.0.113.1" },
+            { question: "Which command displays the routing table on a Cisco router?", options: ["show routes", "show ip route", "display routing-table", "show routing"], correct: "show ip route" },
+            { question: "In a routing table, what does the code \"C\" indicate?", options: ["Static route", "Directly connected network", "OSPF route", "Default route"], correct: "Directly connected network" },
+            { question: "What administrative distance is assigned to directly connected routes?", options: ["0", "1", "90", "110"], correct: "0" },
+            { question: "What administrative distance is assigned to static routes by default?", options: ["0", "1", "5", "110"], correct: "1" },
+            { question: "Scenario: PC1 (192.168.1.10) wants to send data to PC2 (192.168.2.10) through Router R1. PC1 knows it must send to the router. What destination MAC address will PC1 use in the Ethernet frame?", options: ["PC2's MAC address", "R1's interface MAC address", "Its own MAC address", "The broadcast MAC address"], correct: "R1's interface MAC address" },
+            { question: "When a packet travels through a router to reach another network, which addresses change?", options: ["Source and destination IP addresses", "Source and destination MAC addresses", "Only the TTL value", "The entire packet is rebuilt"], correct: "Source and destination MAC addresses" },
+            { question: "What protocol does a device use to discover the MAC address associated with an IP address on the local network?", options: ["DNS", "DHCP", "ARP", "ICMP"], correct: "ARP" },
+            { question: "Scenario: Host A needs to send data to Host B on a different network. Host A has never communicated with its default gateway. What must happen first?", options: ["Host A sends the packet directly to Host B", "Host A sends an ARP request for the default gateway's MAC address", "The switch forwards the packet", "Host A broadcasts the data"], correct: "Host A sends an ARP request for the default gateway's MAC address" },
+            { question: "What information is contained in an ARP request?", options: ["Sender's IP and MAC, target's IP", "Only the target's IP address", "Sender's MAC only", "All network device MAC addresses"], correct: "Sender's IP and MAC, target's IP" },
+            { question: "How is an ARP request sent on the network?", options: ["Unicast to the target device", "Broadcast to all devices on the local network", "Multicast to routers only", "Sent to the DNS server"], correct: "Broadcast to all devices on the local network" },
+            { question: "Scenario: A company has been assigned 172.20.0.0/16 and needs to create 500 subnets. What is the minimum subnet mask required?", options: ["/23", "/24", "/25", "/26"], correct: "/23" },
+            { question: "How many subnets can be created from a /24 network if we use a /27 mask?", options: ["2", "4", "8", "16"], correct: "8" },
+            { question: "What is the first usable host address in the subnet 192.168.50.64/26?", options: ["192.168.50.64", "192.168.50.65", "192.168.50.66", "192.168.50.127"], correct: "192.168.50.65" },
+            { question: "What is the broadcast address for the network 10.1.1.128/25?", options: ["10.1.1.255", "10.1.1.254", "10.1.1.127", "10.1.1.128"], correct: "10.1.1.255" },
+            { question: "Scenario: Using VLSM, a network engineer needs to subnet 192.168.1.0/24 to accommodate one subnet with 100 hosts, one with 50 hosts, and two with 20 hosts each. What mask should be used for the 100-host subnet?", options: ["/24", "/25", "/26", "/27"], correct: "/25" },
+            { question: "How many host bits are needed to support 30 usable hosts per subnet?", options: ["4 bits", "5 bits", "6 bits", "7 bits"], correct: "5 bits" },
+            { question: "What is the network address of 10.5.50.77/28?", options: ["10.5.50.64", "10.5.50.72", "10.5.50.76", "10.5.50.80"], correct: "10.5.50.64" },
+            { question: "A /29 subnet provides how many usable host addresses?", options: ["4", "6", "8", "14"], correct: "6" },
+            { question: "What is the primary purpose of VLANs?", options: ["Increase network speed", "Segment a network into separate broadcast domains", "Encrypt network traffic", "Provide internet connectivity"], correct: "Segment a network into separate broadcast domains" },
+            { question: "What is the default VLAN on Cisco switches?", options: ["VLAN 0", "VLAN 1", "VLAN 10", "VLAN 1000"], correct: "VLAN 1" },
+            { question: "Scenario: A switch has ports assigned to VLAN 10 and VLAN 20. Can a device in VLAN 10 communicate directly with a device in VLAN 20 without a router?", options: ["Yes, switches forward between VLANs", "No, inter-VLAN communication requires a Layer 3 device", "Yes, if they're on the same switch", "Only if both are in the default VLAN"], correct: "No, inter-VLAN communication requires a Layer 3 device" },
+            { question: "Which command assigns an interface to VLAN 10?", options: ["vlan 10", "switchport vlan 10", "switchport access vlan 10", "set vlan 10"], correct: "switchport access vlan 10" },
+            { question: "What is a trunk port used for?", options: ["Connecting end devices to the switch", "Carrying traffic for multiple VLANs between switches", "Providing power to devices", "Connecting to the internet"], correct: "Carrying traffic for multiple VLANs between switches" },
+            { question: "Which protocol is used to tag VLAN traffic on trunk links?", options: ["VTP", "STP", "802.1Q", "HSRP"], correct: "802.1Q" },
+            { question: "Scenario: Two switches are connected, and you need them to carry traffic for VLANs 10, 20, and 30. How should the connecting port be configured?", options: ["As an access port in VLAN 10", "As a trunk port", "As a routed port", "In the default VLAN"], correct: "As a trunk port" },
+            { question: "What command configures a switch port as a trunk using 802.1Q encapsulation?", options: ["switchport mode access", "switchport mode trunk", "switchport trunk encapsulation dot1q, then switchport mode trunk", "trunk mode enable"], correct: "switchport trunk encapsulation dot1q, then switchport mode trunk" }
+        ];
+
+        let quizData = [];
+        let userAnswers = [];
+        let current = 0;
+        let timerInterval;
+        let timeLeft = 90 * 60; // 1:30 hours in seconds
+        let quizStarted = false;
+
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function startQuiz() {
+            quizData = shuffle([...originalQuestions]).map(q => {
+                const shuffledOptions = shuffle([...q.options]);
+                return {
+                    question: q.question,
+                    shuffledOptions,
+                    correctIndex: shuffledOptions.indexOf(q.correct)
+                };
+            });
+            userAnswers = new Array(quizData.length).fill(-1);
+            current = 0;
+            quizStarted = true;
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('quiz').style.display = 'block';
+            startTimer();
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = quizData[current];
+            document.getElementById('progress').textContent = `Question ${current + 1} / ${quizData.length}`;
+            document.getElementById('question').innerHTML = `<p>${q.question}</p>`;
+            let opts = '';
+            const labels = 'ABCD';
+            for (let i = 0; i < 4; i++) {
+                const checked = userAnswers[current] === i ? 'checked' : '';
+                opts += `<label><input type="radio" name="answer" value="${i}" ${checked} onclick="selectAnswer(${i})"><span>${labels[i]}. ${q.shuffledOptions[i]}</span></label>`;
+            }
+            document.getElementById('options').innerHTML = opts;
+            document.getElementById('prev').disabled = current === 0;
+            document.getElementById('next').textContent = current === quizData.length - 1 ? 'Submit' : 'Next';
+            document.getElementById('next').disabled = userAnswers[current] === -1;
+        }
+
+        function selectAnswer(index) {
+            userAnswers[current] = index;
+            document.getElementById('next').disabled = false;
+        }
+
+        document.getElementById('prev').onclick = () => {
+            if (current > 0) {
+                current--;
+                renderQuestion();
+            }
+        };
+
+        document.getElementById('next').onclick = () => {
+            if (current < quizData.length - 1) {
+                current++;
+                renderQuestion();
+            } else {
+                submitQuiz();
+            }
+        };
+
+        function startTimer() {
+            updateTimer();
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimer();
+                if (timeLeft <= 0) {
+                    submitQuiz();
+                }
+            }, 1000);
+        }
+
+        function updateTimer() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            document.getElementById('timer').textContent = `Time Left: ${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+        }
+
+        function submitQuiz() {
+            clearInterval(timerInterval);
+            let score = 0;
+            for (let i = 0; i < quizData.length; i++) {
+                if (userAnswers[i] === quizData[i].correctIndex) {
+                    score++;
+                }
+            }
+            const percentage = (score / quizData.length) * 100;
+            const passFail = percentage >= 80 ? 'PASS' : 'FAIL';
+            const colorClass = percentage >= 80 ? 'pass' : 'fail';
+            document.getElementById('score').innerHTML = `Correct Answers: ${score} / ${quizData.length}<br>Percentage: ${percentage.toFixed(2)}%<br><span class="${colorClass}">${passFail}</span>`;
+            
+            let marking = '';
+            const labels = 'ABCD';
+            for (let i = 0; i < quizData.length; i++) {
+                const q = quizData[i];
+                const userIndex = userAnswers[i];
+                const userAnswer = userIndex !== -1 ? `${labels[userIndex]}. ${q.shuffledOptions[userIndex]}` : 'Not answered';
+                const correctAnswer = `${labels[q.correctIndex]}. ${q.shuffledOptions[q.correctIndex]}`;
+                const status = userIndex === q.correctIndex ? '<span class="correct">Correct</span>' : '<span class="incorrect">Incorrect</span>';
+                marking += `<div class="question-review">
+                    <p>${i + 1}. ${q.question}</p>
+                    <p>Your Answer: ${userAnswer}</p>
+                    <p>Correct Answer: ${correctAnswer}</p>
+                    <p>${status}</p>
+                </div>`;
+            }
+            document.getElementById('marking').innerHTML = marking;
+            
+            document.getElementById('quiz').style.display = 'none';
+            document.getElementById('results').style.display = 'block';
+        }
+
+        document.getElementById('retry').onclick = () => {
+            timeLeft = 90 * 60;
+            document.getElementById('start-screen').style.display = 'block';
+            document.getElementById('results').style.display = 'none';
+            quizStarted = false;
+        };
+
+        document.getElementById('start-btn').onclick = startQuiz;
+    </script>
+</body>
+</html>
